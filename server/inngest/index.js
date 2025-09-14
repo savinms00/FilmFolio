@@ -16,7 +16,7 @@ const syncUserCreation = inngest.createFunction(
             email: email_addresses[0].email_address,
             image: image_url
         }
-        await User.create
+        await User.create(userData)
         }
     )
 
