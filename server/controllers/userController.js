@@ -3,66 +3,60 @@ import Booking from "../models/Booking.js";
 import Movie from "../models/Movie.js";
 
 
-
-//Api controller to getuser Bookings
-
-
-
-export const getUserBookings = async (req, res) => {
+// API Controller Function to Get User Bookings
+export const getUserBookings = async (req, res)=>{
     try {
-        const user= req.auth().userId;
+        const user = req.auth().userId;
 
-        const bookings= await Booking.find({user}).populate({
-            path:'show', 
-            populate:{path:'movie'}
-        }).sort({createdAt:-1});
-        res.json({success:true, bookings});
-
+        const bookings = await Booking.find({user}).populate({
+            path: "show",
+            populate: {path: "movie"}
+        }).sort({createdAt: -1 })
+        res.json({success: true, bookings})
     } catch (error) {
         console.error(error.message);
-        res.json({success:false, message:error.message});
+        res.json({ success: false, message: error.message });
     }
 }
 
-// function update fav movie in clerk metadata
-
-export const updateFavourite = async (req, res) => {
+// API Controller Function to update Favorite Movie in Clerk User Metadata
+export const updateFavorite = async (req, res)=>{
     try {
-        const {movieId}=req.body;
-        const userId=req.auth().userId;
+        const { movieId } = req.body;
+        const userId = req.auth().userId;
 
-        const user= await clerkClient.users.getUser(userId);
-        if(!user.privateMetadata.favourites){
-            user.privateMetadata.favourites=[];
+        const user = await clerkClient.users.getUser(userId)
+
+        if(!user.privateMetadata.favorites){
+            user.privateMetadata.favorites = []
         }
-        if(!user.privateMetadata.favourites.includes(movieId)){
-            user.privateMetadata.favourites.push(movieId);
 
+        if(!user.privateMetadata.favorites.includes(movieId)){
+            user.privateMetadata.favorites.push(movieId)
         }else{
-            user.privateMetadata.favourites=user.privateMetadata.favourites.filter(item=>item!==movieId);
+            user.privateMetadata.favorites = user.privateMetadata.favorites.filter(item => item !== movieId)
         }
-        await clerkClient.users.updateUserMetadata(userId,{privateMetadata:user.privateMetadata});
-        res.json({success:true, message:"Favourite movies updated"});
 
+        await clerkClient.users.updateUserMetadata(userId, {privateMetadata: user.privateMetadata})
+
+        res.json({success: true, message: "Favorite movies updated" })
     } catch (error) {
-         console.error(error.message);
-        res.json({success:false, message:error.message});
+        console.error(error.message);
+        res.json({ success: false, message: error.message });
     }
 }
 
-
-export const getFavourites = async (req, res) => {
+export const getFavorites = async (req, res) =>{
     try {
-        const user= await clerkClient.users.getUser(req.auth().userId);
-        const favourites= user.privateMetadata.favourites;
+        const user = await clerkClient.users.getUser(req.auth().userId)
+        const favorites = user.privateMetadata.favorites;
 
-        //get movies from db
+        // Getting movies from database
+        const movies = await Movie.find({_id: {$in: favorites}})
 
-        const movies= await Movie.find({_id:{$in:favourites}});
-        res.json({success:true, movies});
-
+        res.json({success: true, movies})
     } catch (error) {
         console.error(error.message);
-        res.json({success:false, message:error.message});
+        res.json({ success: false, message: error.message });
     }
 }

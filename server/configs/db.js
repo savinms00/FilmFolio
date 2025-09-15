@@ -1,13 +1,13 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
-const connectDB = async () => {
+const connectDB = async () =>{
     try {
-        mongoose.connection.on('connected', () => {
-            console.log('MongoDB connected');
-        });
+        mongoose.connection.on('connected', ()=> console.log('Database connected'));
         await mongoose.connect(`${process.env.MONGODB_URI}/filmfolio`)
     } catch (error) {
         console.log(error.message);
+        
     }
 }
+
 export default connectDB;

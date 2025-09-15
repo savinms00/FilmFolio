@@ -1,13 +1,12 @@
+import { inngest } from "../inngest/index.js";
 import Booking from "../models/Booking.js";
 import Show from "../models/Show.js"
 
 
-
-// function to check availabality of selected seats for a movie
-
-const checkSeatsAvailability = async (showId, selectedSeats) => {
+// Function to check availability of selected seats for a movie
+const checkSeatsAvailability = async (showId, selectedSeats)=>{
     try {
-        const showData = await Show.findById(showId);
+        const showData = await Show.findById(showId)
         if(!showData) return false;
 
         const occupiedSeats = showData.occupiedSeats;
@@ -15,65 +14,64 @@ const checkSeatsAvailability = async (showId, selectedSeats) => {
         const isAnySeatTaken = selectedSeats.some(seat => occupiedSeats[seat]);
 
         return !isAnySeatTaken;
-        
     } catch (error) {
         console.log(error.message);
         return false;
     }
 }
 
-//function to book a show
-
-
-export const createBooking = async (req, res) => {
+export const createBooking = async (req, res)=>{
     try {
-        const {userId}=req.auth();
-        const {showId, selectedSeats}=req.body;
-        const {origin}=req.headers;
+        const {userId} = req.auth();
+        const {showId, selectedSeats} = req.body;
+        const { origin } = req.headers;
 
-        //chck is the seat is available
-        const isAvailable = await checkSeatsAvailability(showId, selectedSeats);
+        // Check if the seat is available for the selected show
+        const isAvailable = await checkSeatsAvailability(showId, selectedSeats)
 
         if(!isAvailable){
-            return res.json({success:false, message:"Seat is already occupied"});
+            return res.json({success: false, message: "Selected Seats are not available."})
         }
-        //get show details
+
+        // Get the show details
         const showData = await Show.findById(showId).populate('movie');
 
-        //create booking
-
+        // Create a new booking
         const booking = await Booking.create({
-            user:userId,
-            show:showId,
-            amount:showData.showPrice * selectedSeats.length,
-            bookedSeats:selectedSeats,
-
+            user: userId,
+            show: showId,
+            amount: showData.showPrice * selectedSeats.length,
+            bookedSeats: selectedSeats
         })
+
         selectedSeats.map((seat)=>{
-            showData.occupiedSeats[seat]=userId;
+            showData.occupiedSeats[seat] = userId;
         })
 
         showData.markModified('occupiedSeats');
+
         await showData.save();
 
-        // stripe gateway for payment
+         // Stripe Gateway Initialize
 
-        res.json({success:true, message:"Booked successfully"})
     } catch (error) {
         console.log(error.message);
-        res.json({success:false, message:error.message});
+        res.json({success: false, message: error.message})
     }
 }
 
-export const getOccupiedSeats = async (req, res) => {
+export const getOccupiedSeats = async (req, res)=>{
     try {
-        const showId = req.params;
-        const showData= await Show.findById(showId);
-        const occupiedSeats= Object.keys(showData.occupiedSeats);
-        res.json({success:true, occupiedSeats});
         
+        const {showId} = req.params;
+        const showData = await Show.findById(showId)
+
+        const occupiedSeats = Object.keys(showData.occupiedSeats)
+
+        res.json({success: true, occupiedSeats})
+
     } catch (error) {
-         console.log(error.message);
-        res.json({success:false, message:error.message});
+        console.log(error.message);
+        res.json({success: false, message: error.message})
     }
 }
